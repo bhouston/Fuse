@@ -12,6 +12,17 @@ import type { SearchResult, RangeTuple } from '../../types'
 // Queries with more than this many terms fall back to a Set (no bit limit).
 export const MAX_MASK_TERMS = 31
 
+// Turns the weights of the matched terms into a score from almost 0 to 1.
+function normalizeScore(
+  weightedScore: number,
+  maxPossibleScore: number
+): number {
+  const normalized =
+    maxPossibleScore > 0 ? 1 - weightedScore / maxPossibleScore : 0
+  // Count exact matches (those with a score of 0) to be "almost" exact
+  return Math.max(0.001, normalized)
+}
+
 export default class TokenSearch {
   private termSearchers: FuzzySearch[]
   private idfWeights: number[]
@@ -130,12 +141,9 @@ export default class TokenSearch {
       return { isMatch: false, score: 1 }
     }
 
-    const normalized =
-      maxPossibleScore > 0 ? 1 - weightedScore / maxPossibleScore : 0
-
     const searchResult: SearchResult = {
       isMatch: true,
-      score: Math.max(0.001, normalized)
+      score: normalizeScore(weightedScore, maxPossibleScore)
     }
 
     if (this.options.includeMatches && allIndices.length) {

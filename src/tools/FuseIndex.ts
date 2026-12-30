@@ -309,14 +309,7 @@ export default class FuseIndex<T = any> {
         this._entDead += recLen[r]
         continue
       }
-      let lo = 0
-      let hi = sorted.length
-      while (lo < hi) {
-        const mid = (lo + hi) >>> 1
-        if (sorted[mid] < docIdx) lo = mid + 1
-        else hi = mid
-      }
-      recDoc[w] = docIdx - lo
+      recDoc[w] = docIdx - countBelow(sorted, docIdx)
       if (w !== r) {
         recKind[w] = recKind[r]
         recStart[w] = recStart[r]
@@ -847,8 +840,7 @@ const LOAD_PRESIZE = 1 << 16
 
 // A non-negative integer that fits the Int32/Uint32 columns.
 function isIndex(value: unknown): boolean {
-  const n = value as number
-  return (n | 0) === n && n >= 0
+  return typeof value === 'number' && (value | 0) === value && value >= 0
 }
 
 // Norms that JSON can't represent are written as strings.
@@ -918,11 +910,22 @@ function readSerializedKeys(keys: unknown): KeyObject[] {
 // Validates a document index, field key or array position read from records
 // (the typed columns would silently wrap anything outside 0..2^31-1).
 function checkPosition(value: unknown): number {
-  const n = value as number
-  if ((n | 0) !== n || n < 0) {
+  if (typeof value !== 'number' || (value | 0) !== value || value < 0) {
     throw new Error(ErrorMsg.INVALID_INDEX_RECORD)
   }
-  return n
+  return value
+}
+
+// How many elements of an ascending array are below value.
+function countBelow(sorted: readonly number[], value: number): number {
+  let lo = 0
+  let hi = sorted.length
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1
+    if (sorted[mid] < value) lo = mid + 1
+    else hi = mid
+  }
+  return lo
 }
 
 // Entries per record, estimated from the first record, for pre-sizing.

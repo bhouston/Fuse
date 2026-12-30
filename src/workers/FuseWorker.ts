@@ -35,6 +35,17 @@ function getDefaultWorkerCount(): number {
   return Math.min(hw, DEFAULT_MAX_WORKERS)
 }
 
+// The indices from start up to, but not including, end.
+function indexRange(start: number, end: number): number[] {
+  const indices: number[] = []
+  let i = start
+  while (i < end) {
+    indices.push(i)
+    i += 1
+  }
+  return indices
+}
+
 // Capture the executing script's URL at MODULE-EVALUATION time. In browsers
 // `document.currentScript` is only non-null while the script is synchronously
 // running, so reading it later (inside the constructor, e.g. from an event
@@ -231,8 +242,7 @@ export default class FuseWorker<T> {
       const start = i * chunkSize
       const end = Math.min(start + chunkSize, this._docs.length)
       const chunk = this._docs.slice(start, end)
-      const globalIndices: number[] = []
-      for (let j = start; j < end; j += 1) globalIndices.push(j)
+      const globalIndices = indexRange(start, end)
 
       const shard: Shard = { worker: this._spawnWorker(), globalIndices }
       this._shards.push(shard)
@@ -358,8 +368,7 @@ export default class FuseWorker<T> {
       const start = i * chunkSize
       const end = Math.min(start + chunkSize, this._docs.length)
       const chunk = this._docs.slice(start, end)
-      const globalIndices: number[] = []
-      for (let j = start; j < end; j += 1) globalIndices.push(j)
+      const globalIndices = indexRange(start, end)
 
       shards[i].globalIndices = globalIndices
       tasks.push(this._call(shards[i].worker, 'setCollection', [chunk]))

@@ -1,6 +1,7 @@
 import convertMaskToIndices from './convertMaskToIndices'
 import Config from '../../core/config'
 import { MAX_BITS } from './constants'
+import { doubledCapacity } from '../../helpers/doubledCapacity'
 import type { PatternAlphabet } from './createPatternAlphabet'
 import * as ErrorMsg from '../../core/errorMessages'
 import type { SearchResult } from '../../types'
@@ -19,8 +20,7 @@ function getBitArrs(size: number): [Int32Array, Int32Array] {
     return [new Int32Array(size), new Int32Array(size)]
   }
   if (bitArr.length < size) {
-    let capacity = bitArr.length
-    while (capacity < size) capacity *= 2
+    const capacity = doubledCapacity(bitArr.length, size)
     bitArr = new Int32Array(capacity)
     lastBitArr = new Int32Array(capacity)
   }

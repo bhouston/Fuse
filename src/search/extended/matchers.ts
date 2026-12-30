@@ -10,7 +10,8 @@ import type { SearchResult, RangeTuple } from '../../types'
 
 export interface Matcher {
   type: string
-  search(text: string): SearchResult
+  // Matchers that find a single range return it without a list around it.
+  search(text: string): SearchResult | SingleMatch
 }
 
 // ── Matcher definition ────────────────────────────────────────────
@@ -34,6 +35,68 @@ export function isInverse(type: string): boolean {
   return type.startsWith('inverse')
 }
 
+// ── Search functions ──────────────────────────────────────────────
+
+interface SingleMatch {
+  isMatch: boolean
+  score: number
+  indices: RangeTuple
+}
+
+function searchExact(pattern: string, text: string): SingleMatch {
+  const isMatch = text === pattern
+  return {
+    isMatch,
+    score: isMatch ? 0 : 1,
+    indices: [0, pattern.length - 1]
+  }
+}
+
+function searchPrefix(pattern: string, text: string): SingleMatch {
+  const isMatch = text.startsWith(pattern)
+  return {
+    isMatch,
+    score: isMatch ? 0 : 1,
+    indices: [0, pattern.length - 1]
+  }
+}
+
+function searchNotPrefix(pattern: string, text: string): SingleMatch {
+  const isMatch = !text.startsWith(pattern)
+  return {
+    isMatch,
+    score: isMatch ? 0 : 1,
+    indices: [0, text.length - 1]
+  }
+}
+
+function searchSuffix(pattern: string, text: string): SingleMatch {
+  const isMatch = text.endsWith(pattern)
+  return {
+    isMatch,
+    score: isMatch ? 0 : 1,
+    indices: [text.length - pattern.length, text.length - 1]
+  }
+}
+
+function searchNotSuffix(pattern: string, text: string): SingleMatch {
+  const isMatch = !text.endsWith(pattern)
+  return {
+    isMatch,
+    score: isMatch ? 0 : 1,
+    indices: [0, text.length - 1]
+  }
+}
+
+function searchNotInclude(pattern: string, text: string): SingleMatch {
+  const isMatch = text.indexOf(pattern) === -1
+  return {
+    isMatch,
+    score: isMatch ? 0 : 1,
+    indices: [0, text.length - 1]
+  }
+}
+
 // ── Matcher definitions ───────────────────────────────────────────
 //
 // Order matters — parseQuery tries each in sequence and uses the
@@ -48,14 +111,7 @@ const matchers: MatcherDef[] = [
     singleRegex: /^=(.*)$/s,
     create: (pattern) => ({
       type: 'exact',
-      search(text) {
-        const isMatch = text === pattern
-        return {
-          isMatch,
-          score: isMatch ? 0 : 1,
-          indices: [0, pattern.length - 1] as unknown as RangeTuple[]
-        }
-      }
+      search: (text) => searchExact(pattern, text)
     })
   },
 
@@ -99,14 +155,7 @@ const matchers: MatcherDef[] = [
     singleRegex: /^\^(.*)$/s,
     create: (pattern) => ({
       type: 'prefix-exact',
-      search(text) {
-        const isMatch = text.startsWith(pattern)
-        return {
-          isMatch,
-          score: isMatch ? 0 : 1,
-          indices: [0, pattern.length - 1] as unknown as RangeTuple[]
-        }
-      }
+      search: (text) => searchPrefix(pattern, text)
     })
   },
 
@@ -117,14 +166,7 @@ const matchers: MatcherDef[] = [
     singleRegex: /^!\^(.*)$/s,
     create: (pattern) => ({
       type: 'inverse-prefix-exact',
-      search(text) {
-        const isMatch = !text.startsWith(pattern)
-        return {
-          isMatch,
-          score: isMatch ? 0 : 1,
-          indices: [0, text.length - 1] as unknown as RangeTuple[]
-        }
-      }
+      search: (text) => searchNotPrefix(pattern, text)
     })
   },
 
@@ -135,14 +177,7 @@ const matchers: MatcherDef[] = [
     singleRegex: /^!(.*)\$$/s,
     create: (pattern) => ({
       type: 'inverse-suffix-exact',
-      search(text) {
-        const isMatch = !text.endsWith(pattern)
-        return {
-          isMatch,
-          score: isMatch ? 0 : 1,
-          indices: [0, text.length - 1] as unknown as RangeTuple[]
-        }
-      }
+      search: (text) => searchNotSuffix(pattern, text)
     })
   },
 
@@ -153,14 +188,7 @@ const matchers: MatcherDef[] = [
     singleRegex: /^(.*)\$$/s,
     create: (pattern) => ({
       type: 'suffix-exact',
-      search(text) {
-        const isMatch = text.endsWith(pattern)
-        return {
-          isMatch,
-          score: isMatch ? 0 : 1,
-          indices: [text.length - pattern.length, text.length - 1] as unknown as RangeTuple[]
-        }
-      }
+      search: (text) => searchSuffix(pattern, text)
     })
   },
 
@@ -171,14 +199,7 @@ const matchers: MatcherDef[] = [
     singleRegex: /^!(.*)$/s,
     create: (pattern) => ({
       type: 'inverse-exact',
-      search(text) {
-        const isMatch = text.indexOf(pattern) === -1
-        return {
-          isMatch,
-          score: isMatch ? 0 : 1,
-          indices: [0, text.length - 1] as unknown as RangeTuple[]
-        }
-      }
+      search: (text) => searchNotInclude(pattern, text)
     })
   },
 

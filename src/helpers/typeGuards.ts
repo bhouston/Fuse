@@ -1,7 +1,5 @@
 export function isArray(value: unknown): value is any[] {
-  return !Array.isArray
-    ? getTag(value) === '[object Array]'
-    : Array.isArray(value)
+  return Array.isArray(value)
 }
 
 // Adapted from: https://github.com/lodash/lodash/blob/master/.internal/baseToString.js
@@ -15,7 +13,7 @@ export function baseToString(value: unknown): string {
     return value.toString()
   }
   const result = value + ''
-  return result == '0' && 1 / (value as number) == -INFINITY ? '-0' : result
+  return result == '0' && 1 / Number(value) == -INFINITY ? '-0' : result
 }
 
 export function toString(value: unknown): string {

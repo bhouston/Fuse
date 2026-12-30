@@ -1,3 +1,4 @@
+import { doubledCapacity } from '../../helpers/doubledCapacity'
 import type { Analyzer } from './analyzer'
 import type { IndexRecord, SubRecord } from '../../types'
 import type FuseIndex from '../../tools/FuseIndex'
@@ -53,6 +54,11 @@ const HITS_BITS = 4
 const HITS_ESCAPE = (1 << HITS_BITS) - 1
 const MAX_TERM_ID = 2 ** (32 - HITS_BITS) - 1
 
+// One pool slot: a term id with the number of fields that contain the term.
+function packEntry(id: number, hits: number): number {
+  return (id << HITS_BITS) | hits
+}
+
 function createIndex(): InvertedIndexData {
   return {
     fieldCount: 0,
@@ -97,15 +103,17 @@ export function docFrequency(index: InvertedIndexData, term: string): number {
 function reservePool(index: InvertedIndexData, slots: number): void {
   const needed = index.poolLen + slots
   if (needed <= index.pool.length) return
-  let capacity = index.pool.length
-  while (capacity < needed) capacity *= 2
-  const next = new Uint32Array(capacity)
+  const next = new Uint32Array(doubledCapacity(index.pool.length, needed))
   next.set(index.pool.subarray(0, index.poolLen))
   index.pool = next
 }
 
-function ensureDoc(index: InvertedIndexData, docIdx: number): void {
-  for (let d = index.docLen.length; d <= docIdx; d += 1) {
+function ensureDoc(
+  index: Pick<InvertedIndexData, 'docStart' | 'docLen' | 'docFields'>,
+  docIdx: number
+): void {
+  const first = index.docLen.length
+  for (let d = first; d <= docIdx; d += 1) {
     index.docStart.push(0)
     index.docLen.push(0)
     index.docFields.push(0)
@@ -201,9 +209,9 @@ function record(
     info.df += count
     const id = info.id
     if (count < HITS_ESCAPE) {
-      pool[p++] = (id << HITS_BITS) | count
+      pool[p++] = packEntry(id, count)
     } else {
-      pool[p++] = (id << HITS_BITS) | HITS_ESCAPE
+      pool[p++] = packEntry(id, HITS_ESCAPE)
       pool[p++] = count
     }
   }
@@ -274,7 +282,7 @@ function compactPool(index: InvertedIndexData): void {
     while (q < end) {
       const entry = pool[q++]
       const hits = entry & HITS_ESCAPE
-      next[p++] = (remap[entry >>> HITS_BITS] << HITS_BITS) | hits
+      next[p++] = packEntry(remap[entry >>> HITS_BITS], hits)
       if (hits === HITS_ESCAPE) next[p++] = pool[q++]
     }
   }

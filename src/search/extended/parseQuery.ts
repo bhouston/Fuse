@@ -16,11 +16,12 @@ function tokenize(pattern: string): string[] {
 
   while (i < len) {
     // Skip spaces
-    while (i < len && pattern[i] === ' ') i++
-    if (i >= len) break
+    let start = i
+    while (start < len && pattern[start] === ' ') start++
+    if (start >= len) break
 
     // Scan past prefix characters (=, !, ^, ') to see if a quote follows
-    let j = i
+    let j = start
     while (j < len && pattern[j] !== ' ' && pattern[j] !== '"') j++
 
     if (j < len && pattern[j] === '"') {
@@ -46,12 +47,12 @@ function tokenize(pattern: string): string[] {
         }
         j++
       }
-      tokens.push(pattern.substring(i, j))
+      tokens.push(pattern.substring(start, j))
       i = j
     } else {
       // Regular (unquoted) token: read until space or end
       while (j < len && pattern[j] !== ' ') j++
-      tokens.push(pattern.substring(i, j))
+      tokens.push(pattern.substring(start, j))
       i = j
     }
   }

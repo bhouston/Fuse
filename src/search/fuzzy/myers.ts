@@ -1,6 +1,7 @@
 import convertMaskToIndices from './convertMaskToIndices'
 import Config from '../../core/config'
 import { MAX_BITS } from './constants'
+import { doubledCapacity } from '../../helpers/doubledCapacity'
 import type { PatternAlphabet } from './createPatternAlphabet'
 import * as ErrorMsg from '../../core/errorMessages'
 import type { SearchResult } from '../../types'
@@ -84,9 +85,9 @@ export default function myersSearch(
     if (textLen > MAX_SHARED_MASK_LENGTH) {
       matchMask = new Uint8Array(textLen)
     } else if (matchMask.length < textLen) {
-      let capacity = matchMask.length
-      while (capacity < textLen) capacity *= 2
-      matchMask = sharedMatchMask = new Uint8Array(capacity)
+      matchMask = sharedMatchMask = new Uint8Array(
+        doubledCapacity(matchMask.length, textLen)
+      )
     }
   }
 
