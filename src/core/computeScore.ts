@@ -6,7 +6,8 @@ import type { InternalResult, MatchScore } from '../types'
 /**
  * @requires 0 <= total && total <= 1 && 0 <= score && score <= 1
  * @requires (weight === null || (0 <= weight && weight <= 1)) && 0 <= norm && norm <= 1
- * @ensures 0 <= result && result <= 1
+ * @ensures range: 0 <= result && result <= 1
+ * @ensures zero: total !== 0 || result === 0
  */
 function addMatch(
   total: number,
@@ -24,7 +25,8 @@ function addMatch(
  * @requires matches.every((match) => 0 <= match.score && match.score <= 1)
  * @requires matches.every((match) => 0 <= match.norm && match.norm <= 1)
  * @requires matches.every((match) => !match.key || (0 <= match.key.weight && match.key.weight <= 1))
- * @ensures 0 <= result && result <= 1
+ * @ensures range: 0 <= result && result <= 1
+ * @ensures empty: matches.length > 0 || result === 1
  */
 export function computeScoreSingle(
   matches: MatchScore[],
@@ -32,7 +34,10 @@ export function computeScoreSingle(
 ): number {
   let totalScore = 1
 
-  /** @invariant 0 <= totalScore && totalScore <= 1 */
+  /**
+   * @invariant 0 <= totalScore && totalScore <= 1
+   * @invariant matches.length > 0 || totalScore === 1
+   */
   for (const { key, norm, score } of matches) {
     totalScore = addMatch(
       totalScore,

@@ -10,7 +10,8 @@ const OR_TOKEN = '|'
 // Respects multi-match quoted tokens like ="said "test"" or ^"hello world"$
 // where inner spaces and quotes are part of the token.
 /**
- * @ensures result.every((token) => token !== '' && pattern.includes(token))
+ * @ensures parts: result.every((token) => token !== '' && pattern.includes(token))
+ * @ensures found: pattern === '' || pattern[0] === ' ' || result.length > 0
  */
 function tokenize(pattern: string): string[] {
   const tokens: string[] = []
@@ -20,6 +21,7 @@ function tokenize(pattern: string): string[] {
   /**
    * @invariant 0 <= i && i <= len
    * @invariant tokens.length <= i
+   * @invariant i === 0 || tokens.length > 0
    * @invariant tokens.every((token) => token !== '' && pattern.includes(token))
    * @decreases len - i
    */
@@ -28,6 +30,7 @@ function tokenize(pattern: string): string[] {
     let start = i
     /**
      * @invariant i <= start && start <= len
+     * @invariant start === i || pattern[i] === ' '
      * @decreases len - start
      */
     while (start < len && pattern[start] === ' ') start++
