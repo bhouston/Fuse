@@ -3,8 +3,7 @@
 The JSDoc comments on 49 functions and methods in `src` contain contracts. [VerifyScript](https://github.com/bhouston/verifyscript) proves them for all inputs that meet the `@requires` clauses:
 
 ```sh
-npm ci --ignore-scripts
-npx verifyscript@0.0.22 check -p verifyscript.tsconfig.json
+npm run verify
 ```
 
 The expected result is 49 verified functions and no diagnostics. The check can take several minutes.
