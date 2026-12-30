@@ -31,6 +31,9 @@ const AND = '$and'
 const OR = '$or'
 const NOT = '$not'
 
+/**
+ * @ensures result === (typeof value === 'object' && value !== null && !Array.isArray(value))
+ */
 function isPlainObject(value: unknown): boolean {
   return isObjectLike(value) && !isArray(value)
 }

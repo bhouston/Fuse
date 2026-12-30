@@ -2,6 +2,10 @@ import type { NormInterface } from '../types'
 
 // Number of words in value (at least 1). Separate from the norm so the index
 // can cache norm ids by word count.
+/**
+ * @ensures atLeastOne: result >= 1
+ * @ensures atMostHalf: result === 1 || 2 * result <= value.length + 1
+ */
 export function countWords(value: string): number {
   // Count words by tallying word-starts (transitions from separator/start
   // to non-separator). This avoids allocating a regex match array and
@@ -12,6 +16,10 @@ export function countWords(value: string): number {
   // newline-joined field was scored as a single word.
   let numTokens = 0
   let inWord = false
+  /**
+   * @invariant 0 <= i && i <= len && 0 <= numTokens
+   * @invariant 2 * numTokens <= (inWord ? i + 1 : i)
+   */
   for (let i = 0, len = value.length; i < len; i++) {
     const code = value.charCodeAt(i)
     // Word separators: the common ASCII whitespace (tab 9, LF 10, VT 11,

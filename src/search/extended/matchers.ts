@@ -31,6 +31,9 @@ export interface MatcherDef {
 export const MULTI_MATCH_TYPES = new Set(['fuzzy', 'include'])
 
 // Whether a matcher type is an inverse match
+/**
+ * @ensures result === (type.slice(0, 7) === 'inverse')
+ */
 export function isInverse(type: string): boolean {
   return type.startsWith('inverse')
 }
@@ -43,6 +46,10 @@ interface SingleMatch {
   indices: RangeTuple
 }
 
+/**
+ * @ensures result.isMatch === (text === pattern)
+ * @ensures result.score === (result.isMatch ? 0 : 1)
+ */
 function searchExact(pattern: string, text: string): SingleMatch {
   const isMatch = text === pattern
   return {
@@ -52,6 +59,10 @@ function searchExact(pattern: string, text: string): SingleMatch {
   }
 }
 
+/**
+ * @ensures result.isMatch === (text.slice(0, pattern.length) === pattern)
+ * @ensures result.score === (result.isMatch ? 0 : 1)
+ */
 function searchPrefix(pattern: string, text: string): SingleMatch {
   const isMatch = text.startsWith(pattern)
   return {
@@ -61,6 +72,10 @@ function searchPrefix(pattern: string, text: string): SingleMatch {
   }
 }
 
+/**
+ * @ensures result.isMatch === (text.slice(0, pattern.length) !== pattern)
+ * @ensures result.score === (result.isMatch ? 0 : 1)
+ */
 function searchNotPrefix(pattern: string, text: string): SingleMatch {
   const isMatch = !text.startsWith(pattern)
   return {
@@ -70,6 +85,10 @@ function searchNotPrefix(pattern: string, text: string): SingleMatch {
   }
 }
 
+/**
+ * @ensures result.isMatch === (pattern.length <= text.length && text.slice(text.length - pattern.length) === pattern)
+ * @ensures result.score === (result.isMatch ? 0 : 1)
+ */
 function searchSuffix(pattern: string, text: string): SingleMatch {
   const isMatch = text.endsWith(pattern)
   return {
@@ -79,6 +98,10 @@ function searchSuffix(pattern: string, text: string): SingleMatch {
   }
 }
 
+/**
+ * @ensures result.isMatch === !(pattern.length <= text.length && text.slice(text.length - pattern.length) === pattern)
+ * @ensures result.score === (result.isMatch ? 0 : 1)
+ */
 function searchNotSuffix(pattern: string, text: string): SingleMatch {
   const isMatch = !text.endsWith(pattern)
   return {
@@ -88,6 +111,10 @@ function searchNotSuffix(pattern: string, text: string): SingleMatch {
   }
 }
 
+/**
+ * @ensures result.isMatch === !text.includes(pattern)
+ * @ensures result.score === (result.isMatch ? 0 : 1)
+ */
 function searchNotInclude(pattern: string, text: string): SingleMatch {
   const isMatch = text.indexOf(pattern) === -1
   return {
@@ -291,6 +318,10 @@ export function negatedMatcherDefForOperator(
 }
 
 // Whether an operator key is known at all (positive form).
+/**
+ * @requires op.startsWith('$')
+ * @ensures result === (op === '$fuzzy' || op === '$eq' || op === '$contains' || op === '$startsWith' || op === '$endsWith')
+ */
 export function isKnownOperator(op: string): boolean {
   return op in OPERATOR_TO_TYPE
 }

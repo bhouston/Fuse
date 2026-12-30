@@ -19,6 +19,12 @@ export const BasicOptions = {
   sortFn: compareResults
 }
 
+/**
+ * @ensures !(a.score < b.score) || result < 0
+ * @ensures !(a.score > b.score) || result > 0
+ * @ensures !(a.score === b.score && a.idx < b.idx) || result < 0
+ * @ensures !(a.score === b.score && a.idx > b.idx) || result > 0
+ */
 function compareResults(
   a: { score: number; idx: number },
   b: { score: number; idx: number }

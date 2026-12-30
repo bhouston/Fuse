@@ -36,9 +36,21 @@ function getDefaultWorkerCount(): number {
 }
 
 // The indices from start up to, but not including, end.
+/**
+ * @numeric int
+ * @requires 0 <= start && 0 <= end && end <= 4294967295
+ * @ensures length: result.length === Math.max(0, end - start)
+ * @ensures each: result.every((index, i) => index === start + i)
+ */
 function indexRange(start: number, end: number): number[] {
   const indices: number[] = []
   let i = start
+  /**
+   * @invariant start <= i && (i <= end || i === start)
+   * @invariant indices.length === i - start
+   * @invariant forall(0, indices.length, (k) => indices[k] === start + k)
+   * @decreases end - i
+   */
   while (i < end) {
     indices.push(i)
     i += 1

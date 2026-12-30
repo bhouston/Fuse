@@ -13,6 +13,12 @@ import type { SearchResult, RangeTuple } from '../../types'
 export const MAX_MASK_TERMS = 31
 
 // Turns the weights of the matched terms into a score from almost 0 to 1.
+/**
+ * @requires 0 <= weightedScore && weightedScore <= maxPossibleScore
+ * @requires Number.isFinite(maxPossibleScore)
+ * @ensures unmatched: weightedScore !== 0 || maxPossibleScore === 0 || result === 1
+ * @ensures noWeight: maxPossibleScore !== 0 || result === 0.001
+ */
 function normalizeScore(
   weightedScore: number,
   maxPossibleScore: number

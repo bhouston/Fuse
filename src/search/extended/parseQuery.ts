@@ -9,19 +9,36 @@ const OR_TOKEN = '|'
 // Tokenize a query string into individual search terms.
 // Respects multi-match quoted tokens like ="said "test"" or ^"hello world"$
 // where inner spaces and quotes are part of the token.
+/**
+ * @ensures result.every((token) => token !== '' && pattern.includes(token))
+ */
 function tokenize(pattern: string): string[] {
   const tokens: string[] = []
   const len = pattern.length
   let i = 0
 
+  /**
+   * @invariant 0 <= i && i <= len
+   * @invariant tokens.length <= i
+   * @invariant tokens.every((token) => token !== '' && pattern.includes(token))
+   * @decreases len - i
+   */
   while (i < len) {
     // Skip spaces
     let start = i
+    /**
+     * @invariant i <= start && start <= len
+     * @decreases len - start
+     */
     while (start < len && pattern[start] === ' ') start++
     if (start >= len) break
 
     // Scan past prefix characters (=, !, ^, ') to see if a quote follows
     let j = start
+    /**
+     * @invariant start <= j && j <= len
+     * @decreases len - j
+     */
     while (j < len && pattern[j] !== ' ' && pattern[j] !== '"') j++
 
     if (j < len && pattern[j] === '"') {
@@ -29,6 +46,10 @@ function tokenize(pattern: string): string[] {
       // Find the closing " that ends this token:
       // it must be followed by optional $, then space or end-of-string
       j++ // skip opening quote
+      /**
+       * @invariant start < j && j <= len
+       * @decreases len - j
+       */
       while (j < len) {
         if (pattern[j] === '"') {
           // Check if this is the closing quote
@@ -51,6 +72,10 @@ function tokenize(pattern: string): string[] {
       i = j
     } else {
       // Regular (unquoted) token: read until space or end
+      /**
+       * @invariant start <= j && j <= len
+       * @decreases len - j
+       */
       while (j < len && pattern[j] !== ' ') j++
       tokens.push(pattern.substring(start, j))
       i = j

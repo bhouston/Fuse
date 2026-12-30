@@ -31,6 +31,10 @@ const MAX_SHARED_MASK_LENGTH = 1 << 16
 
 let sharedMatchMask = new Uint8Array(256)
 
+/**
+ * @requires (v | 0) === v
+ * @ensures 0 <= result && result <= 60
+ */
 function bitCount(v: number): number {
   v = v - ((v >>> 1) & 0x55555555)
   v = (v & 0x33333333) + ((v >>> 2) & 0x33333333)

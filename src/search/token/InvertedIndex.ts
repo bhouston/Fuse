@@ -55,6 +55,12 @@ const HITS_ESCAPE = (1 << HITS_BITS) - 1
 const MAX_TERM_ID = 2 ** (32 - HITS_BITS) - 1
 
 // One pool slot: a term id with the number of fields that contain the term.
+/**
+ * @requires (id | 0) === id && 0 <= id && id <= 268435455
+ * @requires (hits | 0) === hits && 0 <= hits && hits <= HITS_ESCAPE
+ * @ensures id: result >>> HITS_BITS === id
+ * @ensures hits: (result & HITS_ESCAPE) === hits
+ */
 function packEntry(id: number, hits: number): number {
   return (id << HITS_BITS) | hits
 }
@@ -108,11 +114,23 @@ function reservePool(index: InvertedIndexData, slots: number): void {
   index.pool = next
 }
 
+/**
+ * @requires Number.isSafeInteger(docIdx) && 0 <= docIdx && docIdx < 4294967294
+ * @requires index.docStart !== index.docLen && index.docStart !== index.docFields && index.docLen !== index.docFields
+ * @requires index.docStart.length === index.docLen.length && index.docFields.length === index.docLen.length
+ * @ensures reached: docIdx < index.docLen.length
+ * @ensures kept: index.docLen.length >= old(index.docLen.length)
+ * @ensures aligned: index.docStart.length === index.docLen.length && index.docFields.length === index.docLen.length
+ */
 function ensureDoc(
   index: Pick<InvertedIndexData, 'docStart' | 'docLen' | 'docFields'>,
   docIdx: number
 ): void {
   const first = index.docLen.length
+  /**
+   * @invariant d === index.docLen.length && index.docStart.length === d && index.docFields.length === d
+   * @invariant first <= d
+   */
   for (let d = first; d <= docIdx; d += 1) {
     index.docStart.push(0)
     index.docLen.push(0)
@@ -398,6 +416,11 @@ export function removeAndShiftInvertedIndex(
 
 // Read helpers for tests and debugging: the per-doc contribution in the
 // shape the previous Map-based index exposed.
+/**
+ * @requires Number.isSafeInteger(docIdx) && docIdx >= 0
+ * @ensures docIdx < index.docFields.length || result === 0
+ * @ensures docIdx >= index.docFields.length || Object.is(result, index.docFields[docIdx])
+ */
 export function docFieldCount(
   index: InvertedIndexData,
   docIdx: number

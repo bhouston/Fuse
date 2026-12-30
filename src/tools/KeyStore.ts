@@ -40,6 +40,10 @@ export default class KeyStore {
 }
 
 // Whether a key can have this weight.
+/**
+ * @requires Number.isFinite(weight)
+ * @ensures result === (weight > 0)
+ */
 function isAllowedWeight(weight: number): boolean {
   return !(weight <= 0)
 }
