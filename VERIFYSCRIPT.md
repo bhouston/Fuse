@@ -1,12 +1,13 @@
 # VerifyScript contracts
 
-The JSDoc comments on 49 functions and methods in `src` contain contracts. [VerifyScript](https://github.com/bhouston/verifyscript) proves them for all inputs that meet the `@requires` clauses:
+The JSDoc comments on 49 functions and methods in `src` contain contracts. [VerifyScript](https://github.com/bhouston/verifyscript) checks these claims under their stated preconditions.
 
 ```sh
+npm ci --ignore-scripts
 npm run verify
 ```
 
-The expected result is 49 verified functions and no diagnostics. The check can take several minutes.
+The batch review verified 48 of the 49 tracked contract proofs. The review did not reproduce the proof of `computeScoreSingle`.
 
 The contracts cover:
 
