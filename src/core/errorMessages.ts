@@ -9,41 +9,72 @@ export const INCORRECT_INDEX_TYPE = "Incorrect 'index' type"
 export const INVALID_INDEX_RECORD =
   'Invalid index record: document indexes, field keys and array positions must be non-negative integers below 2^31'
 
+/**
+ * @ensures result.endsWith(detail) && result.length > detail.length
+ */
 export const INVALID_SERIALIZED_INDEX = (detail: string): string =>
   `Invalid serialized index: ${detail}`
 
+/**
+ * @ensures typeof version !== 'string' || result.includes(version)
+ */
 export const UNSUPPORTED_INDEX_VERSION = (version: unknown): string =>
   `Unsupported serialized index version: ${String(version)} (this version of Fuse.js reads version 1)`
 
 export const INVALID_DOC_INDEX =
   'Invalid doc index: must be a non-negative integer within the bounds of the docs array'
 
+/**
+ * @ensures result.endsWith(key) && result.length > key.length
+ */
 export const LOGICAL_SEARCH_INVALID_QUERY_FOR_KEY = (key: string): string =>
   `Invalid value for key ${key}`
 
 // ── Object ("MongoDB-style") query syntax ──────────────────────────
 
+/**
+ * @ensures result.includes(op) && result.length > op.length
+ */
 export const UNKNOWN_QUERY_OPERATOR = (op: string): string =>
   `Unknown query operator '${op}'`
 
+/**
+ * @ensures result.includes(op) && result.includes(key)
+ */
 export const EMPTY_QUERY_VALUE = (op: string, key: string): string =>
   `Empty value for operator '${op}' on key '${key}'`
 
+/**
+ * @ensures result.includes(key) && result.endsWith(reason)
+ */
 export const INVALID_FIELD_QUERY = (key: string, reason: string): string =>
   `Invalid field query for key '${key}': ${reason}`
 
 export const OBJECT_QUERY_UNAVAILABLE =
   'Object query syntax is not available in this build'
 
+/**
+ * @requires Number.isSafeInteger(max)
+ * @ensures result.includes(String(max))
+ */
 export const PATTERN_LENGTH_TOO_LARGE = (max: number): string =>
   `Pattern length exceeds max of ${max}.`
 
+/**
+ * @ensures result.includes(name) && result.length > name.length
+ */
 export const MISSING_KEY_PROPERTY = (name: string): string =>
   `Missing ${name} property in key`
 
+/**
+ * @ensures result.includes(key) && result.length > key.length
+ */
 export const INVALID_KEY_WEIGHT_VALUE = (key: string): string =>
   `Property 'weight' in key '${key}' must be a positive integer`
 
+/**
+ * @ensures result.includes(option) && result.length > option.length
+ */
 export const FUSE_WORKER_UNSUPPORTED_FN_OPTION = (option: string): string =>
   `FuseWorker does not support function-valued option '${option}': ` +
   `functions cannot be transferred to Web Workers via postMessage. ` +

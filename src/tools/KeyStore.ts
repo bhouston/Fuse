@@ -39,14 +39,23 @@ export default class KeyStore {
   }
 }
 
+// Whether a key can have this weight.
+/**
+ * @requires Number.isFinite(weight)
+ * @ensures result === (weight > 0)
+ */
+function isAllowedWeight(weight: number): boolean {
+  return !(weight <= 0)
+}
+
 export function createKey(key: FuseOptionKey<any>): KeyObject {
   let path: string[] | null = null
   let id: string | null = null
   let src: string | string[] | null = null
   let weight: number = 1
   let getFn:
-    | ((obj: any) => ReadonlyArray<string> | string | null | undefined)
-    | null = null
+    ((obj: any) => ReadonlyArray<string> | string | null | undefined) | null =
+    null
 
   if (isString(key) || isArray(key)) {
     src = key
@@ -63,7 +72,7 @@ export function createKey(key: FuseOptionKey<any>): KeyObject {
     if (hasOwn.call(key, 'weight') && key.weight !== undefined) {
       weight = key.weight
 
-      if (weight <= 0) {
+      if (!isAllowedWeight(weight)) {
         throw new Error(ErrorMsg.INVALID_KEY_WEIGHT_VALUE(createKeyId(name)))
       }
     }

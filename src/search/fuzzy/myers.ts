@@ -1,6 +1,7 @@
 import convertMaskToIndices from './convertMaskToIndices'
 import Config from '../../core/config'
 import { MAX_BITS } from './constants'
+import { doubledCapacity } from '../../helpers/doubledCapacity'
 import type { PatternAlphabet } from './createPatternAlphabet'
 import * as ErrorMsg from '../../core/errorMessages'
 import type { SearchResult } from '../../types'
@@ -30,6 +31,11 @@ const MAX_SHARED_MASK_LENGTH = 1 << 16
 
 let sharedMatchMask = new Uint8Array(256)
 
+/**
+ * @requires (v | 0) === v
+ * @ensures range: 0 <= result && result <= 60
+ * @ensures none: v !== 0 || result === 0
+ */
 function bitCount(v: number): number {
   v = v - ((v >>> 1) & 0x55555555)
   v = (v & 0x33333333) + ((v >>> 2) & 0x33333333)
@@ -84,9 +90,9 @@ export default function myersSearch(
     if (textLen > MAX_SHARED_MASK_LENGTH) {
       matchMask = new Uint8Array(textLen)
     } else if (matchMask.length < textLen) {
-      let capacity = matchMask.length
-      while (capacity < textLen) capacity *= 2
-      matchMask = sharedMatchMask = new Uint8Array(capacity)
+      matchMask = sharedMatchMask = new Uint8Array(
+        doubledCapacity(matchMask.length, textLen)
+      )
     }
   }
 

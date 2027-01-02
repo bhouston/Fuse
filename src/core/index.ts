@@ -228,6 +228,10 @@ export default class Fuse<T> {
     }
   }
 
+  /**
+   * @ensures this._lastQuery === null
+   * @ensures this._lastSearcher === null
+   */
   _invalidateSearcherCache(): void {
     this._lastQuery = null
     this._lastSearcher = null

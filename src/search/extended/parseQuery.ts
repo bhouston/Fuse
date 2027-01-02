@@ -9,18 +9,39 @@ const OR_TOKEN = '|'
 // Tokenize a query string into individual search terms.
 // Respects multi-match quoted tokens like ="said "test"" or ^"hello world"$
 // where inner spaces and quotes are part of the token.
+/**
+ * @ensures parts: result.every((token) => token !== '' && pattern.includes(token))
+ * @ensures found: pattern === '' || pattern[0] === ' ' || result.length > 0
+ */
 function tokenize(pattern: string): string[] {
   const tokens: string[] = []
   const len = pattern.length
   let i = 0
 
+  /**
+   * @invariant 0 <= i && i <= len
+   * @invariant tokens.length <= i
+   * @invariant i === 0 || tokens.length > 0
+   * @invariant tokens.every((token) => token !== '' && pattern.includes(token))
+   * @decreases len - i
+   */
   while (i < len) {
     // Skip spaces
-    while (i < len && pattern[i] === ' ') i++
-    if (i >= len) break
+    let start = i
+    /**
+     * @invariant i <= start && start <= len
+     * @invariant start === i || pattern[i] === ' '
+     * @decreases len - start
+     */
+    while (start < len && pattern[start] === ' ') start++
+    if (start >= len) break
 
     // Scan past prefix characters (=, !, ^, ') to see if a quote follows
-    let j = i
+    let j = start
+    /**
+     * @invariant start <= j && j <= len
+     * @decreases len - j
+     */
     while (j < len && pattern[j] !== ' ' && pattern[j] !== '"') j++
 
     if (j < len && pattern[j] === '"') {
@@ -28,6 +49,10 @@ function tokenize(pattern: string): string[] {
       // Find the closing " that ends this token:
       // it must be followed by optional $, then space or end-of-string
       j++ // skip opening quote
+      /**
+       * @invariant start < j && j <= len
+       * @decreases len - j
+       */
       while (j < len) {
         if (pattern[j] === '"') {
           // Check if this is the closing quote
@@ -46,12 +71,16 @@ function tokenize(pattern: string): string[] {
         }
         j++
       }
-      tokens.push(pattern.substring(i, j))
+      tokens.push(pattern.substring(start, j))
       i = j
     } else {
       // Regular (unquoted) token: read until space or end
+      /**
+       * @invariant start <= j && j <= len
+       * @decreases len - j
+       */
       while (j < len && pattern[j] !== ' ') j++
-      tokens.push(pattern.substring(i, j))
+      tokens.push(pattern.substring(start, j))
       i = j
     }
   }

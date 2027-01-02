@@ -309,14 +309,7 @@ export default class FuseIndex<T = any> {
         this._entDead += recLen[r]
         continue
       }
-      let lo = 0
-      let hi = sorted.length
-      while (lo < hi) {
-        const mid = (lo + hi) >>> 1
-        if (sorted[mid] < docIdx) lo = mid + 1
-        else hi = mid
-      }
-      recDoc[w] = docIdx - lo
+      recDoc[w] = docIdx - countBelow(sorted, docIdx)
       if (w !== r) {
         recKind[w] = recKind[r]
         recStart[w] = recStart[r]
@@ -332,6 +325,9 @@ export default class FuseIndex<T = any> {
   getValueForItemAtKeyId(item: any, keyId: string): any {
     return item[this._keysMap[keyId]]
   }
+  /**
+   * @ensures Object.is(result, this._recCount)
+   */
   size(): number {
     return this._recCount
   }
@@ -846,18 +842,31 @@ const NEGATIVE_ZERO_KEY = '-0'
 const LOAD_PRESIZE = 1 << 16
 
 // A non-negative integer that fits the Int32/Uint32 columns.
+/**
+ * @ensures result === (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 2147483647)
+ */
 function isIndex(value: unknown): boolean {
-  const n = value as number
-  return (n | 0) === n && n >= 0
+  return typeof value === 'number' && (value | 0) === value && value >= 0
 }
 
 // Norms that JSON can't represent are written as strings.
+/**
+ * @ensures typeof result !== 'number' || Object.is(result, value)
+ * @ensures Number.isFinite(value) || typeof result === 'string'
+ */
 function encodeNorm(value: number): FuseSerializedNorm {
   if (Number.isFinite(value)) return Object.is(value, -0) ? '-0' : value
   if (Number.isNaN(value)) return 'NaN'
   return value > 0 ? 'Infinity' : '-Infinity'
 }
 
+/**
+ * @ensures typeof value !== 'number' || Object.is(result, value)
+ * @ensures value !== '-0' || Object.is(result, -0)
+ * @ensures value !== 'NaN' || Number.isNaN(result)
+ * @ensures value !== 'Infinity' || result === Infinity
+ * @ensures value !== '-Infinity' || result === -Infinity
+ */
 function decodeNorm(value: unknown): number {
   if (typeof value === 'number' && Number.isFinite(value)) return value
   switch (value) {
@@ -917,12 +926,40 @@ function readSerializedKeys(keys: unknown): KeyObject[] {
 
 // Validates a document index, field key or array position read from records
 // (the typed columns would silently wrap anything outside 0..2^31-1).
+/**
+ * @ensures result === value
+ * @ensures Number.isInteger(result) && result >= 0 && result <= 2147483647
+ */
 function checkPosition(value: unknown): number {
-  const n = value as number
-  if ((n | 0) !== n || n < 0) {
+  if (typeof value !== 'number' || (value | 0) !== value || value < 0) {
     throw new Error(ErrorMsg.INVALID_INDEX_RECORD)
   }
-  return n
+  return value
+}
+
+// How many elements of an ascending array are below value.
+/**
+ * @requires sorted.length < 2147483648 && !Number.isNaN(value)
+ * @requires sorted.every((x) => !Number.isNaN(x))
+ * @requires forall(0, sorted.length, (i) => forall(0, i, (j) => sorted[j] <= sorted[i]))
+ * @ensures below: forall(0, result, (k) => sorted[k] < value)
+ * @ensures rest: forall(result, sorted.length, (k) => sorted[k] >= value)
+ */
+function countBelow(sorted: readonly number[], value: number): number {
+  let lo = 0
+  let hi = sorted.length
+  /**
+   * @invariant 0 <= lo && lo <= hi && hi <= sorted.length
+   * @invariant forall(0, lo, (k) => sorted[k] < value)
+   * @invariant forall(hi, sorted.length, (k) => sorted[k] >= value)
+   * @decreases hi - lo
+   */
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1
+    if (sorted[mid] < value) lo = mid + 1
+    else hi = mid
+  }
+  return lo
 }
 
 // Entries per record, estimated from the first record, for pre-sizing.

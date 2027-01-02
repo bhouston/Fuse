@@ -17,6 +17,9 @@ export default class MaxHeap {
     this.comparator = comparator
   }
 
+  /**
+   * @ensures result === this.heap.length
+   */
   get size(): number {
     return this.heap.length
   }

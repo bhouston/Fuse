@@ -10,7 +10,8 @@ import type { SearchResult, RangeTuple } from '../../types'
 
 export interface Matcher {
   type: string
-  search(text: string): SearchResult
+  // Matchers that find a single range return it without a list around it.
+  search(text: string): SearchResult | SingleMatch
 }
 
 // ── Matcher definition ────────────────────────────────────────────
@@ -30,8 +31,97 @@ export interface MatcherDef {
 export const MULTI_MATCH_TYPES = new Set(['fuzzy', 'include'])
 
 // Whether a matcher type is an inverse match
+/**
+ * @ensures result === (type.slice(0, 7) === 'inverse')
+ */
 export function isInverse(type: string): boolean {
   return type.startsWith('inverse')
+}
+
+// ── Search functions ──────────────────────────────────────────────
+
+interface SingleMatch {
+  isMatch: boolean
+  score: number
+  indices: RangeTuple
+}
+
+/**
+ * @ensures result.isMatch === (text === pattern)
+ * @ensures result.score === (result.isMatch ? 0 : 1)
+ */
+function searchExact(pattern: string, text: string): SingleMatch {
+  const isMatch = text === pattern
+  return {
+    isMatch,
+    score: isMatch ? 0 : 1,
+    indices: [0, pattern.length - 1]
+  }
+}
+
+/**
+ * @ensures result.isMatch === (text.slice(0, pattern.length) === pattern)
+ * @ensures result.score === (result.isMatch ? 0 : 1)
+ */
+function searchPrefix(pattern: string, text: string): SingleMatch {
+  const isMatch = text.startsWith(pattern)
+  return {
+    isMatch,
+    score: isMatch ? 0 : 1,
+    indices: [0, pattern.length - 1]
+  }
+}
+
+/**
+ * @ensures result.isMatch === (text.slice(0, pattern.length) !== pattern)
+ * @ensures result.score === (result.isMatch ? 0 : 1)
+ */
+function searchNotPrefix(pattern: string, text: string): SingleMatch {
+  const isMatch = !text.startsWith(pattern)
+  return {
+    isMatch,
+    score: isMatch ? 0 : 1,
+    indices: [0, text.length - 1]
+  }
+}
+
+/**
+ * @ensures result.isMatch === (pattern.length <= text.length && text.slice(text.length - pattern.length) === pattern)
+ * @ensures result.score === (result.isMatch ? 0 : 1)
+ */
+function searchSuffix(pattern: string, text: string): SingleMatch {
+  const isMatch = text.endsWith(pattern)
+  return {
+    isMatch,
+    score: isMatch ? 0 : 1,
+    indices: [text.length - pattern.length, text.length - 1]
+  }
+}
+
+/**
+ * @ensures result.isMatch === !(pattern.length <= text.length && text.slice(text.length - pattern.length) === pattern)
+ * @ensures result.score === (result.isMatch ? 0 : 1)
+ */
+function searchNotSuffix(pattern: string, text: string): SingleMatch {
+  const isMatch = !text.endsWith(pattern)
+  return {
+    isMatch,
+    score: isMatch ? 0 : 1,
+    indices: [0, text.length - 1]
+  }
+}
+
+/**
+ * @ensures result.isMatch === !text.includes(pattern)
+ * @ensures result.score === (result.isMatch ? 0 : 1)
+ */
+function searchNotInclude(pattern: string, text: string): SingleMatch {
+  const isMatch = text.indexOf(pattern) === -1
+  return {
+    isMatch,
+    score: isMatch ? 0 : 1,
+    indices: [0, text.length - 1]
+  }
 }
 
 // ── Matcher definitions ───────────────────────────────────────────
@@ -48,14 +138,7 @@ const matchers: MatcherDef[] = [
     singleRegex: /^=(.*)$/s,
     create: (pattern) => ({
       type: 'exact',
-      search(text) {
-        const isMatch = text === pattern
-        return {
-          isMatch,
-          score: isMatch ? 0 : 1,
-          indices: [0, pattern.length - 1] as unknown as RangeTuple[]
-        }
-      }
+      search: (text) => searchExact(pattern, text)
     })
   },
 
@@ -99,14 +182,7 @@ const matchers: MatcherDef[] = [
     singleRegex: /^\^(.*)$/s,
     create: (pattern) => ({
       type: 'prefix-exact',
-      search(text) {
-        const isMatch = text.startsWith(pattern)
-        return {
-          isMatch,
-          score: isMatch ? 0 : 1,
-          indices: [0, pattern.length - 1] as unknown as RangeTuple[]
-        }
-      }
+      search: (text) => searchPrefix(pattern, text)
     })
   },
 
@@ -117,14 +193,7 @@ const matchers: MatcherDef[] = [
     singleRegex: /^!\^(.*)$/s,
     create: (pattern) => ({
       type: 'inverse-prefix-exact',
-      search(text) {
-        const isMatch = !text.startsWith(pattern)
-        return {
-          isMatch,
-          score: isMatch ? 0 : 1,
-          indices: [0, text.length - 1] as unknown as RangeTuple[]
-        }
-      }
+      search: (text) => searchNotPrefix(pattern, text)
     })
   },
 
@@ -135,14 +204,7 @@ const matchers: MatcherDef[] = [
     singleRegex: /^!(.*)\$$/s,
     create: (pattern) => ({
       type: 'inverse-suffix-exact',
-      search(text) {
-        const isMatch = !text.endsWith(pattern)
-        return {
-          isMatch,
-          score: isMatch ? 0 : 1,
-          indices: [0, text.length - 1] as unknown as RangeTuple[]
-        }
-      }
+      search: (text) => searchNotSuffix(pattern, text)
     })
   },
 
@@ -153,14 +215,7 @@ const matchers: MatcherDef[] = [
     singleRegex: /^(.*)\$$/s,
     create: (pattern) => ({
       type: 'suffix-exact',
-      search(text) {
-        const isMatch = text.endsWith(pattern)
-        return {
-          isMatch,
-          score: isMatch ? 0 : 1,
-          indices: [text.length - pattern.length, text.length - 1] as unknown as RangeTuple[]
-        }
-      }
+      search: (text) => searchSuffix(pattern, text)
     })
   },
 
@@ -171,14 +226,7 @@ const matchers: MatcherDef[] = [
     singleRegex: /^!(.*)$/s,
     create: (pattern) => ({
       type: 'inverse-exact',
-      search(text) {
-        const isMatch = text.indexOf(pattern) === -1
-        return {
-          isMatch,
-          score: isMatch ? 0 : 1,
-          indices: [0, text.length - 1] as unknown as RangeTuple[]
-        }
-      }
+      search: (text) => searchNotInclude(pattern, text)
     })
   },
 
@@ -270,6 +318,10 @@ export function negatedMatcherDefForOperator(
 }
 
 // Whether an operator key is known at all (positive form).
+/**
+ * @requires op.startsWith('$')
+ * @ensures result === (op === '$fuzzy' || op === '$eq' || op === '$contains' || op === '$startsWith' || op === '$endsWith')
+ */
 export function isKnownOperator(op: string): boolean {
   return op in OPERATOR_TO_TYPE
 }
